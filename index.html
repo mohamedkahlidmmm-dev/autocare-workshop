@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoCare Pro - إدارة ورشة السيارات</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --accent: #2563eb;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10;
+    }
+    .brand { font-weight: 800; font-size: 1.15rem; color: var(--primary); }
+    .container { max-width: 1150px; margin: 20px auto; padding: 0 16px 40px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-size: .95rem; background: #fff;
+    }
+    button {
+      border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer;
+      font-weight: 700; font-size: .92rem; background: var(--primary); color: #fff;
+    }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.wa { background: #16a34a; color: #fff; }
+    button.danger { background: var(--danger); color: #fff; }
+    button.small { padding: 6px 10px; font-size: .82rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab { background: #e2e8f0; color: var(--text); }
+    .tab.active { background: var(--primary); color: #fff; }
+    .kpi { font-size: 1.5rem; font-weight: 800; color: var(--primary-dark); }
+    .muted { color: var(--muted); font-size: .88rem; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: .78rem; font-weight: 700; background: #e2e8f0; color: var(--text);
+    }
+    .badge.ok { background: #dcfce7; color: #166534; }
+    .badge.warn { background: #fef3c7; color: #92400e; }
+    .badge.no { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; vertical-align: top; }
+    .chat-box { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); }
+    .msg { padding: 9px 12px; border-radius: 12px; max-width: 85%; font-size: .9rem; }
+    .msg.user { background: #dbeafe; align-self: flex-start; }
+    .msg.bot { background: #e2e8f0; align-self: flex-end; }
+    .msg.admin { background: #dcfce7; align-self: flex-end; border: 1px solid #86efac; }
+    .thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .hidden { display: none; }
+    pre { white-space: pre-wrap; background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 10px; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AutoCare Pro — نظام إدارة الورشة</div>
+    <div class="row" id="headerActions">
+      <button class="wa small" onclick="openDailySummaryWA()">الملخص اليومي (واتساب)</button>
+      <button class="secondary small" onclick="logout()">تسجيل خروج</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- شاشة الدخول -->
+    <div class="card" id="loginCard">
+      <h2>تسجيل الدخول</h2>
+      <p class="muted">المدير: <code>01000000000</code> / <code>1234</code> — الفني: <code>01111111111</code> / <code>1234</code> — العميل: جرب <code>01012345678</code> أو أي رقم جديد.</p>
+      <div class="grid">
+        <div><label>رقم التليفون</label><input id="loginPhone" placeholder="01012345678" /></div>
+        <div><label>كلمة السر (للإدارة والفني فقط)</label><input id="loginPass" type="password" placeholder="1234" /></div>
+        <div>
+          <label>الدور</label>
+          <select id="loginRole">
+            <option value="customer">عميل</option>
+            <option value="tech">فني / عامل</option>
+            <option value="admin">مدير الورشة</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button onclick="login()">دخول</button>
+      </div>
+    </div>
+
+    <!-- واجهة المدير -->
+    <div id="adminView" class="hidden">
+      <div class="grid" id="adminKpis" style="margin-bottom:16px;"></div>
+      <div class="tabs">
+        <button class="tab active" onclick="showAdminTab('orders', this)">أوامر الشغل والزيارات</button>
+        <button class="tab" onclick="showAdminTab('inv', this)">المخزن والقطع</button>
+        <button class="tab" onclick="showAdminTab('chats', this)">رسائل العملاء</button>
+        <button class="tab" onclick="showAdminTab('pay', this)">طرق الدفع والمصروفات</button>
+        <button class="tab" onclick="showAdminTab('summary', this)">الملخص اليومي</button>
+      </div>
+
+      <div class="card" id="adminTab-orders">
+        <h3>إضافة أمر شغل / زيارة جديدة</h3>
+        <div class="grid">
+          <input id="oPhone" placeholder="تليفون العميل" />
+          <input id="oCustomer" placeholder="اسم العميل" />
+          <input id="oCar" placeholder="السيارة والموديل (مثال: تويوتا كورولا 2020)" />
+          <select id="oTech"></select>
+          <select id="oStatus">
+            <option value="قيد الانتظار">قيد الانتظار</option>
+            <option value="جاري العمل">جاري العمل</option>
+            <option value="بانتظار قطع غيار">بانتظار قطع غيار</option>
+            <option value="جاهزة للتسليم">جاهزة للتسليم</option>
+            <option value="تم التسليم">تم التسليم</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:10px;"><button onclick="addOrder()">إضافة أمر الشغل</button></div>
+        <hr style="margin:16px 0; border:0; border-top:1px solid var(--border);" />
+        <div id="adminOrdersList"></div>
+      </div>
+
+      <div class="card hidden" id="adminTab-inv">
+        <h3>إضافة / تحديث قطعة غيار</h3>
+        <div class="grid">
+          <input id="iName" placeholder="اسم القطعة (مثال: تيل فرامل أمامي)" />
+          <input id="iPartPrice" type="number" placeholder="سعر القطعة (جنيه)" />
+          <input id="iLaborPrice" type="number" placeholder="سعر المصنعية (جنيه)" />
+          <input id="iQty" type="number" placeholder="الكمية بالمخزن" />
+          <input id="iPhoto" type="file" accept="image/*" />
+        </div>
+        <div class="row" style="margin-top:10px;"><button onclick="addInventoryItem()">حفظ القطعة</button></div>
+        <table style="margin-top:14px;">
+          <thead><tr><th>صورة</th><th>القطعة</th><th>القطعة</th><th>المصنعية</th><th>الكمية</th><th>تحكم</th></tr></thead>
+          <tbody id="invTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card hidden" id="adminTab-chats">
+        <h3>صندوق رسائل العملاء</h3>
+        <div class="grid" style="grid-template-columns: 260px 1fr;">
+          <div id="chatUsersList"></div>
+          <div>
+            <div class="chat-box" id="adminChatBox"></div>
+            <div class="row" style="margin-top:10px;">
+              <input id="adminReplyInput" placeholder="اكتب ردك على العميل..." style="flex:1;" />
+              <button onclick="sendAdminReply()">إرسال الرد</button>
+              <button class="wa" onclick="replyViaWA()">واتساب</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="adminTab-pay">
+        <h3>طرق الدفع والمصروفات اليومية</h3>
+        <div class="grid">
+          <input id="payVF" placeholder="رقم فودافون كاش" />
+          <input id="payInsta" placeholder="حساب إنستا باي" />
+          <input id="expTitle" placeholder="بند مصروف (كهرباء، إيجار، سلفة)" />
+          <input id="expAmt" type="number" placeholder="قيمة المصروف" />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button onclick="savePaymentSettings()">حفظ طرق الدفع</button>
+          <button class="secondary" onclick="addExpense()">تسجيل مصروف</button>
+        </div>
+        <p class="muted" id="expensesList" style="margin-top:12px;"></p>
+      </div>
+
+      <div class="card hidden" id="adminTab-summary">
+        <h3>الملخص اليومي التلقائي</h3>
+        <pre id="dailySummaryText"></pre>
+      </div>
+    </div>
+
+    <!-- واجهة الفني -->
+    <div id="techView" class="hidden">
+      <div class="card">
+        <h3>السيارات المسندة إليك</h3>
+        <div id="techOrdersList"></div>
+      </div>
+    </div>
+
+    <!-- واجهة العميل -->
+    <div id="customerView" class="hidden">
+      <div class="card" id="customerBanner"></div>
+      <div class="tabs">
+        <button class="tab active" onclick="showCustTab('track', this)">متابعة السيارة والزيارات</button>
+        <button class="tab" onclick="showCustTab('book', this)">حجز وتسعير تلقائي</button>
+        <button class="tab" onclick="showCustTab('catalog', this)">كتالوج قطع الغيار</button>
+        <button class="tab" onclick="showCustTab('chat', this)">اسأل الورشة</button>
+      </div>
+
+      <div class="card" id="custTab-track">
+        <div id="custOrdersList"></div>
+        <div class="card" style="background:#f8fafc; margin-top:14px;">
+          <h4>إضافة طلب أو عطل نسيت تقوله + صورة (أثناء وجود السيارة)</h4>
+          <div class="grid">
+            <select id="custOrderSelect"></select>
+            <input id="custExtraNote" placeholder="مثال: صوت تكة في العفشة الأمامية" />
+            <input id="custExtraPhoto" type="file" accept="image/*" />
+          </div>
+          <div class="row" style="margin-top:10px;"><button onclick="addCustomerExtra()">إرسال الطلب للورشة</button></div>
+        </div>
+        <div class="card" style="margin-top:14px;">
+          <h4>طرق الدفع المتاحة</h4>
+          <p id="custPayInfo" class="muted"></p>
+        </div>
+      </div>
+
+      <div class="card hidden" id="custTab-book">
+        <h3>حجز صيانة وحساب السعر تلقائياً</h3>
+        <div class="grid">
+          <input id="bName" placeholder="اسمك" />
+          <input id="bCar" placeholder="نوع وموديل السيارة" />
+          <input id="bDate" type="date" />
+        </div>
+        <div id="bookPartsList" style="margin-top:12px;"></div>
+        <p style="font-weight:800; margin-top:10px;">الإجمالي التقديري: <span id="bookTotal">0</span> جنيه</p>
+        <button onclick="submitBooking()">تأكيد الحجز</button>
+      </div>
+
+      <div class="card hidden" id="custTab-catalog">
+        <h3>قطع الغيار والأسعار</h3>
+        <table>
+          <thead><tr><th>صورة</th><th>القطعة</th><th>سعر القطعة</th><th>المصنعية</th><th>المتاح</th></tr></thead>
+          <tbody id="custCatalogBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card hidden" id="custTab-chat">
+        <h3>المحادثة والمساعد الذكي</h3>
+        <div class="chat-box" id="custChatBox"></div>
+        <div class="row" style="margin-top:10px;">
+          <input id="custChatInput" placeholder="اسأل عن سعر قطعة، مواعيد العمل، أو الدفع..." style="flex:1;" />
+          <button onclick="sendCustChat()">إرسال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'autocare_pro_v3';
+    const DEFAULT_STATE = {
+      session: null,
+      techs: [
+        { phone: '01111111111', pass: '1234', name: 'أسطى محمود' },
+        { phone: '01122222222', pass: '1234', name: 'أسطى كريم' }
+      ],
+      admins: [{ phone: '01000000000', pass: '1234', name: 'إدارة الورشة' }],
+      payment: { vf: '01009998887', insta: 'autocare.eg@instapay' },
+      expenses: [{ title: 'كهرباء الورشة', amount: 350, date: new Date().toISOString().slice(0,10) }],
+      inventory: [
+        { id: 'p1', name: 'تيل فرامل أمامي', partPrice: 850, laborPrice: 250, qty: 6, photo: '' },
+        { id: 'p2', name: 'زيت محرك 5W-30 + فلتر', partPrice: 1200, laborPrice: 150, qty: 10, photo: '' },
+        { id: 'p3', name: 'بوجيهات طقم كامل', partPrice: 600, laborPrice: 200, qty: 2, photo: '' }
+      ],
+      orders: [
+        {
+          id: 'ORD-101', phone: '01012345678', customer: 'أحمد حسن', car: 'هيونداي إلنترا 2021',
+          techPhone: '01111111111', status: 'جاري العمل', date: new Date().toISOString().slice(0,10),
+          paid: false, method: 'كاش',
+          items: [
+            { id: 'it1', name: 'زيت محرك 5W-30 + فلتر', partPrice: 1200, laborPrice: 150, decision: 'موافق' },
+            { id: 'it2', name: 'تيل فرامل أمامي', partPrice: 850, laborPrice: 250, decision: 'بانتظار الموافقة' }
+          ],
+          extras: []
+        },
+        {
+          id: 'ORD-088', phone: '01012345678', customer: 'أحمد حسن', car: 'هيونداي إلنترا 2021',
+          techPhone: '01111111111', status: 'تم التسليم', date: '2026-10-12',
+          paid: true, method: 'إنستا باي',
+          items: [{ id: 'it0', name: 'بوجيهات طقم كامل', partPrice: 600, laborPrice: 200, decision: 'موافق' }],
+          extras: []
+        }
+      ],
+      messages: {
+        '01012345678': [
+          { sender: 'user', text: 'بكام تيل الفرامل؟', time: '10:15' },
+          { sender: 'bot', text: 'تيل الفرامل الأمامي سعره 850 ج والمصنعية 250 ج.', time: '10:15' }
+        ]
+      },
+      activeChatPhone: '01012345678'
+    };
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : structuredClone(DEFAULT_STATE);
+      } catch { return structuredClone(DEFAULT_STATE); }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function fileToDataUrl(input) {
+      return new Promise((resolve) => {
+        const f = input?.files?.[0];
+        if (!f) return resolve('');
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(f);
+      });
+    }
+
+    function login() {
+      const phone = document.getElementById('loginPhone').value.trim();
+      const pass = document.getElementById('loginPass').value.trim();
+      const role = document.getElementById('loginRole').value;
+      if (!phone) return alert('اكتب رقم التليفون');
+      if (role === 'admin' && !state.admins.some(a => a.phone === phone && a.pass === pass)) return alert('بيانات المدير غير صحيحة');
+      if (role === 'tech' && !state.techs.some(t => t.phone === phone && t.pass === pass)) return alert('بيانات الفني غير صحيحة');
+      state.session = { role, phone };
+      saveState();
+      render();
+    }
+    function logout() { state.session = null; saveState(); render(); }
+
+    function orderTotal(o, onlyApproved = false) {
+      return (o.items || []).reduce((sum, it) => {
+        if (onlyApproved && it.decision !== 'موافق') return sum;
+        if (!onlyApproved && it.decision === 'مرفوض') return sum;
+        return sum + Number(it.partPrice || 0) + Number(it.laborPrice || 0);
+      }, 0);
+    }
+
+    function render() {
+      const s = state.session;
+      document.getElementById('loginCard').classList.toggle('hidden', !!s);
+      document.getElementById('adminView').classList.toggle('hidden', s?.role !== 'admin');
+      document.getElementById('techView').classList.toggle('hidden', s?.role !== 'tech');
+      document.getElementById('customerView').classList.toggle('hidden', s?.role !== 'customer');
+      if (!s) return;
+      if (s.role === 'admin') renderAdmin();
+      if (s.role === 'tech') renderTech();
+      if (s.role === 'customer') renderCustomer();
+    }
+
+    function renderAdmin() {
+      const today = new Date().toISOString().slice(0,10);
+      const rev = state.orders.filter(o => o.paid).reduce((a,o) => a + orderTotal(o, true), 0);
+      const exp = state.expenses.reduce((a,e) => a + Number(e.amount || 0), 0);
+      const low = state.inventory.filter(i => Number(i.qty) <= 2).length;
+      document.getElementById('adminKpis').innerHTML = `
+        <div class="card"><div class="muted">إجمالي أوامر الشغل</div><div class="kpi">${state.orders.length}</div></div>
+        <div class="card"><div class="muted">الإيرادات المحصلة</div><div class="kpi">${rev} ج</div></div>
+        <div class="card"><div class="muted">المصروفات</div><div class="kpi">${exp} ج</div></div>
+        <div class="card"><div class="muted">نواقص المخزن</div><div class="kpi">${low}</div></div>
+      `;
+      document.getElementById('oTech').innerHTML = state.techs.map(t => `<option value="${t.phone}">${t.name}</option>`).join('');
+      document.getElementById('payVF').value = state.payment.vf;
+      document.getElementById('payInsta').value = state.payment.insta;
+      document.getElementById('expensesList').textContent = state.expenses.map(e => `${e.title}: ${e.amount} ج (${e.date})`).join(' | ');
+
+      document.getElementById('adminOrdersList').innerHTML = state.orders.map(o => {
+        const techName = state.techs.find(t => t.phone === o.techPhone)?.name || 'غير معين';
+        const waMsg = encodeURIComponent(`مرحباً ${o.customer}، بخصوص سيارتك ${o.car} (أمر ${o.id}) الحالة الحالية: ${o.status}. الإجمالي: ${orderTotal(o)} ج.`);
+        return `
+          <div class="card" style="background:#f8fafc;">
+            <div class="row" style="justify-content:space-between;">
+              <div><strong>${o.id}</strong> — ${o.customer} (${o.phone}) — <span class="badge">${o.car}</span></div>
+              <div class="row">
+                <select onchange="changeOrderStatus('${o.id}', this.value)" style="width:auto;">
+                  ${['قيد الانتظار','جاري العمل','بانتظار قطع غيار','جاهزة للتسليم','تم التسليم'].map(st => `<option ${o.status===st?'selected':''}>${st}</option>`).join('')}
+                </select>
+                <button class="small ${o.paid?'':'secondary'}" onclick="togglePaid('${o.id}')">${o.paid?'مدفوعة':'تأكيد دفع'}</button>
+                <a class="badge ok" target="_blank" href="https://wa.me/2${o.phone}?text=${waMsg}">واتساب</a>
+              </div>
+            </div>
+            <p class="muted">الفني: ${techName} | التاريخ: ${o.date} | الإجمالي: <strong>${orderTotal(o)} ج</strong></p>
+            <div>
+              ${(o.items||[]).map(it => `<span class="badge ${it.decision==='موافق'?'ok':it.decision==='مرفوض'?'no':'warn'}">${it.name} (قطعة ${it.partPrice} + مصنعية ${it.laborPrice} = ${it.decision})</span>`).join(' ')}
+            </div>
+            ${(o.extras||[]).length ? `<p class="muted" style="margin-top:8px;">طلبات إضافية من العميل: ${o.extras.map(ex => ex.note + (ex.photo ? ` <img class="thumb" src="${ex.photo}"/>` : '')).join(' | ')}</p>` : ''}
+            <div class="row" style="margin-top:10px;">
+              <select id="addInv_${o.id}" style="width:auto;">
+                ${state.inventory.map(i => `<option value="${i.id}">${i.name} (${i.partPrice}+${i.laborPrice})</option>`).join('')}
+              </select>
+              <button class="small" onclick="attachPartToOrder('${o.id}')">إضافة للأمر وخصم من المخزن</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('invTableBody').innerHTML = state.inventory.map(i => `
+        <tr>
+          <td>${i.photo ? `<img class="thumb" src="${i.photo}"/>` : '—'}</td>
+          <td>${i.name}</td>
+          <td>${i.partPrice} ج</td>
+          <td>${i.laborPrice} ج</td>
+          <td><span class="badge ${i.qty<=2?'no':'ok'}">${i.qty}</span></td>
+          <td>
+            <button class="small" onclick="adjQty('${i.id}', 1)">+1</button

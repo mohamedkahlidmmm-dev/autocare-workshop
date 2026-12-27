@@ -484,3 +484,22 @@
     }
   };
 </script>
+<script>
+  window.addEventListener("DOMContentLoaded", function () {
+    const btn = document.querySelector('#loginCard button, button[onclick*="login"]');
+    if (!btn) return;
+    btn.removeAttribute("onclick");
+    btn.addEventListener("click", async function (e) {
+      e.preventDefault();
+      try {
+        if (typeof window.login !== "function") {
+          alert("دالة login غير موجودة — راجع آخر Commit في GitHub.");
+          return;
+        }
+        await window.login();
+      } catch (err) {
+        alert("خطأ أثناء الدخول: " + (err && err.message ? err.message : err));
+      }
+    });
+  });
+</script>

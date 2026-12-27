@@ -503,3 +503,77 @@
     });
   });
 </script>
+<script>
+  const SUPABASE_URL = "https://txblnncwoqmzuwcmcvzc.supabase.co";
+  const SUPABASE_ANON_KEY = "PUT_YOUR_SUPABASE_ANON_KEY_HERE";
+
+  async function rpcCall(fnName, params) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": SUPABASE_ANON_KEY,
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify(params)
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+    if (!res.ok) throw new Error(typeof data === "string" ? data : (data?.message || `HTTP ${res.status}`));
+    return data;
+  }
+
+  window.login = async function login() {
+    const role = document.getElementById("loginRole")?.value || "customer";
+    const phoneEl =
+      document.getElementById("loginPhone") ||
+      document.querySelector('#loginCard input[type="tel"], #loginCard input[type="text"], input[type="tel"]');
+    const passEl =
+      document.getElementById("loginPassword") ||
+      document.querySelector('#loginCard input[type="password"], input[type="password"]');
+
+    const phone = (phoneEl?.value || "").trim();
+    const password = (passEl?.value || "").trim();
+
+    if (!phone) {
+      alert("من فضلك أدخل رقم التليفون.");
+      return;
+    }
+
+    await rpcCall("log_login_attempt", { p_phone: phone, p_role: role }).catch(() => {});
+
+    if (role === "admin" || role === "tech") {
+      const result = await rpcCall("verify_staff_login", {
+        p_phone: phone,
+        p_password: password,
+        p_role: role
+      });
+      const ok = Array.isArray(result) ? Boolean(result[0]?.ok ?? result[0]) : Boolean(result?.ok ?? result);
+      if (!ok) {
+        alert("بيانات الدخول غير صحيحة.");
+        return;
+      }
+    }
+
+    localStorage.setItem("autocare_session", JSON.stringify({ phone, role, at: Date.now() }));
+    document.getElementById("loginCard")?.classList.add("hidden");
+    document.getElementById("adminView")?.classList.toggle("hidden", role !== "admin");
+    document.getElementById("techView")?.classList.toggle("hidden", role !== "tech");
+    document.getElementById("customerView")?.classList.toggle("hidden", role !== "customer");
+  };
+
+  window.addEventListener("DOMContentLoaded", function () {
+    const btn = document.querySelector('#loginCard button, button[onclick*="login"]');
+    if (!btn) return;
+    btn.removeAttribute("onclick");
+    btn.addEventListener("click", async function (e) {
+      e.preventDefault();
+      try {
+        await window.login();
+      } catch (err) {
+        alert("خطأ أثناء الدخول: " + (err && err.message ? err.message : err));
+      }
+    });
+  });
+</script>

@@ -574,3 +574,79 @@
     });
   });
 </script>
+import json
+import logging
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+
+
+class ValidationError(Exception):
+    """خطأ مخصص عند إدخال بيانات غير صالحة."""
+
+
+def divide(a, b):
+    try:
+        return a / b
+    except ZeroDivisionError:
+        logging.error("لا يمكن القسمة على صفر")
+        return None
+    except TypeError:
+        logging.error("يجب أن تكون القيم أرقامًا")
+        return None
+
+
+def read_json_file(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        logging.error("الملف غير موجود: %s", path)
+    except json.JSONDecodeError as e:
+        logging.error("ملف JSON غير صالح: %s", e)
+    except PermissionError:
+        logging.error("لا توجد صلاحية لقراءة الملف")
+    return {}
+
+
+def get_age():
+    while True:
+        try:
+            age = int(input("ادخلي عمرك: "))
+            if age < 0 or age > 120:
+                raise ValidationError("العمر خارج النطاق المسموح")
+            return age
+        except ValueError:
+            print("من فضلك أدخلي رقمًا صحيحًا.")
+        except ValidationError as e:
+            print(f"خطأ: {e}")
+        except KeyboardInterrupt:
+            print("\nتم الإلغاء.")
+            return None
+
+
+def retry(func, attempts=3):
+    for i in range(1, attempts + 1):
+        try:
+            return func()
+        except Exception as e:
+            logging.warning("المحاولة %d فشلت: %s", i, e)
+    logging.error("فشلت كل المحاولات")
+    return None
+
+
+def main():
+    print(divide(10, 0))
+    print(divide(10, "a"))
+    print(read_json_file("data.json"))
+    age = get_age()
+    if age is not None:
+        print("عمرك:", age)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        logging.exception("حدث خطأ غير متوقع")
+    finally:
+        logging.info("انتهى البرنامج")
